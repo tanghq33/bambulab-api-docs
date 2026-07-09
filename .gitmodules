@@ -1,0 +1,3 @@
+[submodule "references/ha-bambulab"]
+	path = references/ha-bambulab
+	url = git@github.com:greghesp/ha-bambulab.git
