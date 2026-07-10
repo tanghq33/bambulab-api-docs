@@ -32,7 +32,7 @@ while IFS= read -r f; do
   dir=$(dirname "$f")
   grep -oE '\[[^]]*\]\((\.\./|\./)[a-zA-Z0-9_/.-]+\.md[^)]*\)' "$f" 2>/dev/null | \
     sed -E 's/.*\(([^)#]+)([#][^)]*)?\)/\1/' | while read -r link; do
-      target=$(cd "$dir" 2>/dev/null && realpath -m "$link" 2>/dev/null)
+      target=$(python3 -c "import os,sys; print(os.path.normpath(os.path.join(sys.argv[1], sys.argv[2])))" "$dir" "$link" 2>/dev/null)
       if [ -z "$target" ] || [ ! -f "$target" ]; then
         echo "BROKEN link in $f: $link"
       fi

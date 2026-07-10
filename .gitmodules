@@ -1,3 +1,6 @@
 [submodule "references/ha-bambulab"]
 	path = references/ha-bambulab
 	url = git@github.com:greghesp/ha-bambulab.git
+[submodule "references/OpenBambuAPI"]
+	path = references/OpenBambuAPI
+	url = https://github.com/Doridian/OpenBambuAPI
