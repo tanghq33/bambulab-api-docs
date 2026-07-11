@@ -4,3 +4,6 @@
 [submodule "references/OpenBambuAPI"]
 	path = references/OpenBambuAPI
 	url = https://github.com/Doridian/OpenBambuAPI
+[submodule "references/bambulabs_api"]
+	path = references/bambulabs_api
+	url = git@github.com:BambuTools/bambulabs_api.git
