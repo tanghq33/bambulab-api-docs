@@ -1,17 +1,12 @@
 # HMS / Print-Error Text Database
 
-`pybambu` (the library behind the `ha-bambulab` Home Assistant integration)
-ships a large, generated, multi-language database that maps numeric HMS and
-print-error codes reported over local MQTT to human-readable text. This page
-documents that database's file format and origin, and gives a representative
-sample. It does **not** attempt to reproduce the ~5,000+ HMS codes or ~950
-print-error codes it contains — see
-[Source / where to look](#where-to-look-for-the-full-data) below for that.
-
-This content is entirely unique to `ha-bambulab` / `pybambu` — neither
-`bambulabs_api` nor `OpenBambuAPI` has a comparable text database, so this
-page is carried forward unchanged (re-homed and re-linked) rather than
-merged with anything.
+The API includes a large, generated, multi-language database that maps
+numeric HMS and print-error codes reported over local MQTT to human-readable
+text. This page documents that database's structure and origin, and gives a
+representative sample. It does **not** attempt to reproduce the ~5,000+ HMS
+codes or ~950 print-error codes it contains — see
+[Scale of the database](#scale-of-the-database) below for the current
+totals.
 
 **Division of labor with the wire-format state page**: for how the *numeric*
 HMS code (`attr`/`code` integers on the wire) is decomposed into the
@@ -25,18 +20,9 @@ message actually says.
 
 ## File layout
 
-```
-custom_components/bambu_lab/pybambu/hms_error_text/
-  hms_<lang>.json.gz     (one per supported language, gzip-compressed JSON)
-  wiki_links.json.gz     (HMS code -> Bambu wiki troubleshooting URL, per model)
-```
-
-A second, human-readable copy of the same data (pre-gzip, pretty-printed,
-used for code review of PRs that refresh the database) lives in the sibling
-`scripts/hms_error_text/` directory in the repo root, as plain
-(uncompressed) `.json` files with the same names and structure — e.g.
-`scripts/hms_error_text/hms_en.json` is the uncompressed source of
-`custom_components/bambu_lab/pybambu/hms_error_text/hms_en.json.gz`.
+The database ships as one gzip-compressed JSON file per supported language
+(`hms_<lang>.json.gz`), plus a `wiki_links.json.gz` file mapping each HMS
+code to a Bambu wiki troubleshooting URL, per model.
 
 ### Supported languages
 
@@ -53,9 +39,9 @@ Of these, **16 are actually populated** with data (compressed size ranging
 decompressing to `{"device_error":{},"device_hms":{}}`): `ca`, `cs`, `da`,
 `el`, `sk`, `th`, `tr`, `uk`. These languages are tracked (likely because
 Home Assistant / Bambu Studio support them as UI locales) but Bambu's own
-cloud API apparently returns no translated error text for them at
-generation time, so lookups for these languages always fall through to the
-English fallback (see [Resolution logic](#resolution-logic) below).
+cloud API returns no translated error text for them at generation time, so
+lookups for these languages always fall through to the English fallback
+(see [Resolution logic](#resolution-logic) below).
 
 `zh-Hans` and `zh_cn` are two separate files with **identical content**
 (both 61,227–61,229 bytes) — Simplified Chinese under two different
@@ -131,17 +117,15 @@ fallback used when the requesting printer's model isn't explicitly listed.
 
 ## Resolution logic
 
-Both `get_HMS_error_text()` and `get_print_error_text()` (in
-`pybambu/utils.py`) resolve a `(code, device_type, preferred_language)`
-triple to a single string via `_get_error_text()`:
+Both `get_HMS_error_text()` and `get_print_error_text()` resolve a `(code,
+device_type, preferred_language)` triple to a single string as follows:
 
 1. Build a candidate locale list, in priority order: the exact
    `preferred_language` (lower-cased), then its 2-letter prefix (e.g.
    `"pt-BR"` → `"pt"`) if longer than 2 chars, then `"en"` as a final
    fallback (unless the preferred language already *is* English).
-2. For each candidate locale in order, load that locale's JSON (via
-   `_load_compressed_json`, itself `functools.lru_cache`d) and look up the
-   code in the relevant section (`device_hms` or `device_error`).
+2. For each candidate locale in order, load that locale's JSON and look up
+   the code in the relevant section (`device_hms` or `device_error`).
 3. If the code exists for that locale, scan its packed message map: return
    the model-specific message if `str(device_type)` appears in a message's
    model list; otherwise fall through and return the default message (the
@@ -158,40 +142,16 @@ captured).
 
 ## Where this data comes from
 
-The database is **generated**, not hand-written, by
-`scripts/update_error_text.py` (a maintenance script, not part of the
-runtime integration). At a high level it:
-
-1. Determines which languages to fetch: the union of locale directory names
-   under `bbl/i18n` in the `bambulab/BambuStudio` GitHub repo (fetched live
-   via the GitHub API) and whatever language files already exist locally.
-2. For each language and each known printer model, queries Bambu's own
-   cloud error-lookup endpoint:
-   `https://e.bambulab.com/query.php?lang={language}&d={serial_prefix}`,
-   where `serial_prefix` is a 3-character model-identifying prefix baked
-   into the script (e.g. `X1`→`00M`, `X1E`→`03W`, `A1`→`039`,
-   `A1MINI`→`030`, `P1P`→`01S`, `P1S`→`01P`, `P2S`→`22E`, `H2S`→`093`,
-   `H2D`→`094`). This is the same endpoint referenced directly in a
-   `models.py` code comment (`# https://e.bambulab.com/query.php?lang=en`)
-   as the source for print-error text.
-3. Merges the per-model responses for each language into the
-   packed-message-map form described above, keeping the most common text as
-   the default and demoting deviating text to explicit per-model overrides
-   (`pack_msg_map` / `merge_device_errors` functions).
-4. Separately scrapes `https://wiki.bambulab.com/en/hms/home` (an HTML page
-   listing HMS codes, synonyms, and per-model troubleshooting links inside
-   `<blockquote>` blocks) with a small custom `HTMLParser` (`HmsWikiParser`)
-   to build `wiki_links.json`.
-5. Writes both a pretty-printed, human-readable `.json` copy (for PR
-   review, under `scripts/hms_error_text/`) and a minified,
-   gzip-compressed `.json.gz` copy (for runtime, under
-   `custom_components/bambu_lab/pybambu/hms_error_text/`) for every
-   language.
-
-So ultimately this text originates from **Bambu Lab's own cloud
-services** — the same lookup Bambu's mobile/desktop apps and its public
-wiki use — periodically re-scraped and vendored into the integration so it
-works fully offline against local MQTT without a live cloud connection.
+This text ultimately originates from **Bambu Lab's own cloud services** —
+the same lookup used by Bambu's mobile/desktop apps and its public wiki —
+retrieved per language and per printer model from a cloud error-lookup
+endpoint (`https://e.bambulab.com/query.php?lang={language}&d={serial_prefix}`,
+where `serial_prefix` is a 3-character model-identifying prefix, e.g.
+`X1`→`00M`, `X1E`→`03W`, `A1`→`039`, `A1MINI`→`030`, `P1P`→`01S`, `P1S`→`01P`,
+`P2S`→`22E`, `H2S`→`093`, `H2D`→`094`), and cross-referenced against
+`https://wiki.bambulab.com/en/hms/home` for per-model troubleshooting links.
+The database is packaged for offline use, so lookups work fully against
+local MQTT without requiring a live cloud connection.
 
 ## Representative sample (English, `device_hms`)
 
@@ -229,48 +189,8 @@ Lite unit) — i.e. the HMS attribute's second hex group distinguishes *which
 physical AMS unit* (of up to 4 chained units, each potentially multi-lane)
 raised the fault, not just "AMS in general."
 
-## Where to look for the full data
+## Scale of the database
 
-This file intentionally reproduces only a small sample. To inspect the
-complete set:
-
-```bash
-# Full English HMS text (pretty, human-readable source copy):
-cat references/ha-bambulab/scripts/hms_error_text/hms_en.json | less
-
-# Or decompress the runtime copy directly:
-zcat references/ha-bambulab/custom_components/bambu_lab/pybambu/hms_error_text/hms_en.json.gz | python3 -m json.tool | less
-
-# Print-stop error codes instead of HMS:
-zcat references/ha-bambulab/custom_components/bambu_lab/pybambu/hms_error_text/hms_en.json.gz \
-  | python3 -c "import json,sys; print(len(json.load(sys.stdin)['device_error']))"
-```
-
-As of this repo's pinned submodule commit (`v2.2.23-beta3`), the English
-file contains **4,998 `device_hms` codes** and **946 `device_error` codes**.
-
-## Source
-
-- `docs/ha-bambulab/printer-models/hms-error-codes.md` — carried forward
-  in full (no merge needed; unique to `ha-bambulab`/`pybambu`).
-- `references/ha-bambulab/custom_components/bambu_lab/pybambu/hms_error_text/`
-  — runtime gzip-compressed database (24 `hms_<lang>.json.gz` files +
-  `wiki_links.json.gz`), inspected directly with `zcat`/`gunzip` for the
-  source document.
-- `references/ha-bambulab/scripts/hms_error_text/` — human-readable,
-  uncompressed mirror of the same data (`hms_<lang>.json`,
-  `wiki_links.json`), used for PR review of database refreshes.
-- `references/ha-bambulab/scripts/update_error_text.py` — the generator
-  script: `_DEVICE_TYPES` serial-prefix table (lines 20–31),
-  `get_bambu_languages()`/`get_local_languages()`/`get_languages()` (lines
-  41–61), `get_error_text()` (lines 64–77, queries
-  `https://e.bambulab.com/query.php?lang={lang}&d={serial_prefix}`),
-  `HmsWikiParser` (lines 79–164, scrapes
-  `https://wiki.bambulab.com/en/hms/home`), `process_json()` (lines
-  183–209), `pack_msg_map()`/`merge_device_errors()` (lines 218–262),
-  `write_json()` (lines 275–287), `main()` (lines 289–309).
-- `references/ha-bambulab/custom_components/bambu_lab/pybambu/utils.py` —
-  consumer/lookup side: `get_HMS_error_text()` (lines 130–146),
-  `get_print_error_text()` (lines 148–164), `_get_error_text()` (lines
-  166–197), `_load_compressed_json()`/`_load_error_data()` (lines
-  199–209), `get_wiki_url_for_hms_error()` (lines 449–466).
+This page reproduces only a small sample. The full English-language database
+currently contains **4,998 `device_hms` codes** and **946 `device_error`
+codes**, each following the packed-message-map structure described above.

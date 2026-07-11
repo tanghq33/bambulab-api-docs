@@ -5,9 +5,7 @@ Distinct from both the FTPS server on port 990 (see
 on port 6000 (see [`camera-protocol.md`](./camera-protocol.md)), some models
 run a proprietary **JSON-framed** file-transfer protocol layered directly on
 TCP port 6000, carrying directory listing, upload, download, and delete
-operations against the printer's storage. This content is unique to the
-OpenBambuAPI reference — neither `ha-bambulab` nor `bambulabs_api` implement
-or document this protocol at all.
+operations against the printer's storage.
 
 > **Port 6000 is shared, not dual-purpose.** This file-tunnel protocol and
 > the direct-JPEG video stream documented in
@@ -97,11 +95,3 @@ These command names line up with the symbols in Bambu's own open-source
   JPEG video stream documented in [`camera-protocol.md`](./camera-protocol.md),
   not this file-tunnel protocol — see the mutual-exclusivity note at the top
   of this document.
-
-## Source
-
-- `docs/OpenBambuAPI/camera-and-video/ftp-and-file-tunnel.md` (file-tunnel
-  portion only — port-6000 transport, auth packet, message framing,
-  commands, caveats)
-- `references/OpenBambuAPI/lan-file-tunnel.md` (full, 73 lines) — port-6000
-  file tunnel transport, auth packet, message framing, commands, caveats

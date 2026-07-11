@@ -4,7 +4,7 @@ Every print job Bambu Studio/Orca Slicer generates for a Bambu Lab printer is a 
 3MF-embedded G-code) file, but the firmware only accepts files built around a small set of custom
 conventions layered on top of standard G-code. This is a *print-file* API surface — instructions
 baked into the file itself and interpreted by the printer's firmware as it prints — distinct from
-the network-facing MQTT/HTTP APIs documented elsewhere in this repo. It has two parts:
+the network-facing MQTT/HTTP APIs documented elsewhere in this documentation. It has two parts:
 
 - **Header blocks** — three guarded comment regions at the top of the file that the firmware
   parses before it will accept the job at all.
@@ -16,8 +16,9 @@ the network-facing MQTT/HTTP APIs documented elsewhere in this repo. It has two 
 
 Firmware conventions aside, several of these same codes also show up as the payload of a single
 network command — `print.gcode_line` — sent over local MQTT by clients that want to trigger one
-G-code directly rather than embedding it in a whole print file. See "Client usage examples
-(bambulabs_api)" near the end of this page for a worked set of examples of that pattern, and
+G-code directly rather than embedding it in a whole print file. See
+[Sending G-code via the Local API](#sending-g-code-via-the-local-api) near the end of this page for
+a worked set of examples of that pattern, and
 [`../security/x509-certificate-auth.md`](../security/x509-certificate-auth.md) for how `gcode_line`'s
 `param` field gets transformed (`param_enc`) and signed when sent over local MQTT post-January-2025
 firmware.
@@ -83,7 +84,7 @@ the printer refuses the job and the screen shows an "Unzip" message instead of p
 ### Config Block Example
 
 The config block is a flat list of commented `key = value` settings copied from the slicer profile.
-An excerpt from the source:
+An excerpt:
 
 ```
 ; CONFIG_BLOCK_START
@@ -96,14 +97,14 @@ An excerpt from the source:
 | `accel_to_decel_enable` | `1` | Whether acceleration-to-deceleration behavior is enabled. |
 | `accel_to_decel_factor` | `50%` | Ratio used for that acceleration-to-deceleration behavior. |
 
-(The source excerpt only shows these two keys; the full config block in a real print file contains
+(This excerpt only shows these two keys; the full config block in a real print file contains
 many more slicer settings following the same `key = value` comment format.)
 
 ## Macros
 
 These are named, reusable G-code snippets the slicer assembles from the custom commands below.
-They are documented here as units because the source treats each as a single logical operation,
-even though they expand to many individual lines.
+They are documented here as units because each is treated as a single logical operation, even
+though it expands to many individual lines.
 
 ### AMS Unload
 
@@ -175,11 +176,6 @@ the jog. `M1002 push_ref_mode` / `M1002 pop_ref_mode` bracket the move to save/r
 requested axis with a caller-supplied distance and feedrate (`X#`/`Y#`/`Z#`, `F#`) — the pattern
 shown uses `X#` but the same shape applies with `Y#` or `Z#` substituted for a Y or Z jog.
 
-> **Client usage note:** this firmware macro's Z-axis case is relative (`G91` + `G1 Z#`) and
-> reference-mode-guarded, unlike bambulabs_api's `set_bed_height()` client wrapper, which sends an
-> unguarded *absolute*-mode `G90` / `G0 Z{height}` pair with no `M211`/reference-mode bracketing —
-> see "Client usage examples" below.
-
 ### Manual E Move
 
 Used when the user jogs the extruder from the UI:
@@ -212,10 +208,6 @@ tolerates higher temperatures:
 | Example | Meaning |
 |---|---|
 | `G28 Z P0 T300` | Home Z with reduced precision (`P0`), permitting up to 300 C nozzle temperature during the home. |
-
-> **Client usage example:** bambulabs_api's `auto_home()` sends a bare `G28\n` (no parameters) via
-> `print.gcode_line` — homing all axes rather than using the firmware's own `Z P0 T300` reduced-
-> precision extension seen in the AMS macros above. See "Client usage examples" below.
 
 ### G29
 
@@ -292,20 +284,10 @@ Standard fan-speed command; Bambu uses the `P` index to select which fan:
 | `M106 P2 S0-255` | Auxiliary fan speed, 0-255. |
 | `M106 P3 S0-255` | Chamber fan speed, 0-255. |
 
-> **Client usage example:** bambulabs_api's `set_part_fan_speed()` / `set_aux_fan_speed()` /
-> `set_chamber_fan_speed()` wrap this exact command (`P1`/`P2`/`P3` respectively) via a shared
-> `_set_fan_speed(speed, fan_num)` helper. See "Client usage examples" below for the full
-> `int`-vs-`float` input handling, including a division-vs-multiplication bug in the `float` branch.
-
 ### M109
 
 Standard "wait for nozzle temperature" command. Bambu's firmware additionally updates the on-screen
 status to show "Heating" while the wait is in progress.
-
-> **Client usage example:** bambulabs_api's `set_nozzle_temperature()` sends this exact command
-> (`M109 S{temperature}`) on newer firmware, and the older/legacy fire-and-forget `M104
-> S{temperature}` on older firmware, gated by a low-temperature override guard. See "Client usage
-> examples" below.
 
 ### M400
 
@@ -405,11 +387,6 @@ Toolhead LED control, selected by `S`:
 | `M960 S5 P0` / `M960 S5 P1` | Turn the toolhead logo light off (`P0`) or on (`P1`). |
 | `M960 S4 P0` / `M960 S4 P1` | Turn the nozzle light off (`P0`) or on (`P1`). |
 
-> **Client usage note:** bambulabs_api's `turn_light_on()` / `turn_light_off()` do **not** go
-> through `gcode_line`/`M960` at all — they publish a separate `{"system": {"led_mode": "on"/"off"}}`
-> command instead. See "Client usage examples" below for the contrast between this firmware-level
-> `M960` code and that client's actual (non-gcode) lighting control path.
-
 ### M971
 
 Takes a photo, used for timelapse capture. No documented parameters.
@@ -491,13 +468,13 @@ Known `FLAGNAME` values for `judge_flag`:
 
 Plays a tune by driving the stepper motor coils as a speaker. If the printer is configured not to
 play sounds, the command is presumably a no-op. Parameters come in note/duration/next-note-delay
-triplets per axis-like letter group; example line from the source:
+triplets per axis-like letter group; example line:
 
 | Example |
 |---|
 | `M1006 A44 B20 L100 C39 D20 M100 E48 F20 N100` |
 
-The exact per-letter parameter meaning is not spelled out in the source beyond this example.
+The exact per-letter parameter meaning is not spelled out beyond this example.
 
 ### M1007
 
@@ -531,175 +508,77 @@ Operational notes on `T`:
   printer lets the user press stop/cancel, but the print never actually cancels and a power cycle
   is required. It's not confirmed exactly which setup commands are mandatory to avoid this.
 
-## Client Usage Examples (bambulabs_api)
+## Sending G-code via the Local API
 
-Everything above documents firmware-side truth: what the printer's own G-code interpreter accepts,
-either baked into a print file or (for a handful of codes) sent as a single line via the
-`print.gcode_line` MQTT command. This section is different in kind — it's a worked example of how
-one specific client library, `bambulabs_api`'s `PrinterMQTTClient`
-(`references/bambulabs_api/bambulabs_api/mqtt_client.py`), constructs and sends a subset of these
-same codes. Treat it as **client usage**, not firmware truth: these are one library's convenience
-wrappers around `gcode_line`, not additional firmware-documented behavior. The wrapper methods
-themselves — including the surrounding MQTT command/state machinery — are more fully documented in
-[`../local-mqtt/commands-ams-system-camera.md`](../local-mqtt/commands-ams-system-camera.md); what
-follows here is scoped to the raw G-code text each method builds and what firmware entry above it
-corresponds to.
-
-All of the wrappers below funnel through a shared private helper, `__send_gcode_line(gcode_command:
-str)`, which wraps the raw G-code string in a `print.gcode_line` command:
+A single G-code line (or several lines joined with `\n`) can be sent directly to the printer
+without embedding it in a print file, using the `print.gcode_line` command over local MQTT:
 
 ```json
 {"print": {"sequence_id": "0", "command": "gcode_line", "param": "<gcode text>"}}
 ```
 
-### Fan speed — `set_part_fan_speed()` / `set_aux_fan_speed()` / `set_chamber_fan_speed()` → `M106`
+`param` can hold either one command or a `\n`-joined batch of several commands — the whole string
+is dispatched as a single `gcode_line` call.
 
-Each is a thin wrapper over a shared `_set_fan_speed(speed, fan_num)`, which sends
-`M106 P{fan_num} S{speed}\n` — directly corresponding to the firmware's `M106` fan-index convention
-documented above (`P1`/`P2`/`P3` = part/aux/chamber).
+The subsections below map common actions to the raw G-code text they correspond to, using the
+commands documented above.
 
-| Method | `fan_num` |
+### Fan speed → `M106`
+
+Sending `M106 P{fan_num} S{speed}` sets fan speed, using the same `P1`/`P2`/`P3` =
+part/aux/chamber convention documented above. `speed` is `0`–`255`. When computing `speed` from a
+`0.0`–`1.0` fraction, scale it by multiplying by `255` (`round(255 * fraction)`) — dividing
+produces out-of-range, incorrect values.
+
+### Homing → `G28`
+
+A bare `G28` (no parameters) homes all axes using the firmware's standard homing routine. This is
+distinct from the reduced-precision, high-temperature-tolerant `G28 Z P0 T300` extension used
+internally by the AMS load/unload macros documented above, which is not required for a
+general-purpose home command.
+
+### Direct bed/nozzle height move → `G90` / `G0 Z{height}`
+
+Switching to absolute positioning and issuing a single `G0 Z{height}` move repositions the bed
+relative to the nozzle: `0` is the bed at the nozzle tip, and `256` is the bed at the bottom of the
+printer. This is a simpler, unguarded absolute-mode move, distinct from the Manual Axis Move macro
+documented above, which is relative-mode (`G91`), feedrate-limited, and wrapped in
+`M211`/reference-mode guards for UI-driven jogging.
+
+### Nozzle/bed temperature → `M104`/`M109`/`M140`/`M190`
+
+Setting a target temperature can either fire-and-forget (`M104 S{temperature}` for the nozzle,
+`M140 S{temperature}` for the bed) or set-and-wait (`M109 S{temperature}` / `M190 S{temperature}`,
+matching the firmware's own `M109` "Heating" screen update noted above). Which pair is used depends
+on firmware version — recent firmware uses the set-and-wait forms by default, while older firmware
+uses the fire-and-forget forms. As a safety measure against long blocking waits, a low-temperature
+target (below roughly 60 C for the nozzle, 40 C for the bed) is normally not sent as a waiting
+command unless explicitly overridden.
+
+### Lighting → `M960` or a dedicated command
+
+The toolhead logo and nozzle lights can be controlled either via G-code (`M960 S5 P0/1` for the
+logo light, `M960 S4 P0/1` for the nozzle light, as documented above) or via a dedicated
+`system.led_mode` command sent outside of `gcode_line`:
+
+| Payload | Effect |
 |---|---|
-| `set_part_fan_speed` | `1` |
-| `set_aux_fan_speed` | `2` |
-| `set_chamber_fan_speed` | `3` |
+| `{"system": {"led_mode": "off"}}` | Turn light off. |
+| `{"system": {"led_mode": "on"}}` | Turn light on. |
 
-`_set_fan_speed`'s input handling, reported exactly as coded (not "fixed"):
+### Constructing and validating raw G-code lines
 
-| `speed` type | Accepted range | Value actually sent in `S{speed}` |
-|---|---|---|
-| `int` | `0`–`255` inclusive | Sent verbatim: `S{speed}`. |
-| `float` | `0.0`–`1.0` inclusive | Sent as `round(255 / speed)`, **not** `round(255 * speed)`. |
-| anything else | — | Raises `ValueError("Fan Speed is not float or int")`. |
+When building G-code text to send via `gcode_line`, a line is well-formed if:
 
-The `float` branch divides `255` by `speed` rather than multiplying — almost certainly a bug (the
-evident intent is to map a `0.0`–`1.0` fraction onto the G-code's `0`–`255` range via
-`round(255 * speed)`). Concretely: `speed=1.0` sends `S255` (full speed — happens to be correct by
-coincidence), `speed=0.5` sends `S510` (out of G-code's nominal `0`–`255` range, and the opposite of
-the ~50% duty the caller likely intended), and `speed=0.0` raises an uncaught `ZeroDivisionError`
-even though `0.0` passes the method's own stated `0`–`1` bounds check. Passing an `int` avoids this
-branch entirely. (As vendored: tag `2.6.6`, commit `5bd1e84a`.)
+1. After stripping any `;`-prefixed comment and surrounding whitespace, it starts with `G` or `M`
+   immediately followed by one or more digits (e.g. `G28`, `M104`). Dotted extended command names
+   (`M620.1`, `M620.10`, `M620.11`, `M622.1`, `M9833.2`) satisfy this by their leading digits and
+   are valid.
+2. Every parameter token after the command name is a single uppercase letter, an optional `-`
+   sign, and one or more digits with an optional decimal fraction (e.g. `S200`, `Z-1.5`, `X10`).
 
-### `auto_home()` → `G28`
-
-Sends a bare `G28\n` (home all axes), with no parameters — contrast with the firmware's own
-`G28 Z P0 T300` reduced-precision Z-home extension used internally by the AMS load/unload macros
-documented above; the client wrapper does not use or expose that extension.
-
-### `set_bed_height(height: int)` → `G90` / `G0 Z{height}`
-
-Sent as a single `gcode_line` param combining two lines:
-
-```
-G90
-G0 Z{height}
-```
-
-i.e. `f"G90\nG0 Z{height}\n"`. `G90` switches to absolute positioning mode before the `G0 Z{height}`
-move. Per the method's docstring: "0 is the bed at the nozzle tip and 256 is the bed at the bottom
-of the printer." This is a simpler, unguarded absolute-mode move — unlike the firmware's own Manual
-Axis Move macro (documented above), which is relative-mode (`G91`), feedrate-limited, and wrapped in
-`M211`/`M1002 push_ref_mode`/`pop_ref_mode` guards.
-
-### Nozzle/bed temperature — `set_nozzle_temperature()` / `set_bed_temperature()` → `M104`/`M109`/`M140`/`M190`
-
-Both methods are gated by a shared module-level `set_temperature_support(printer_info)` firmware
-check (string, not semantic-version, comparison on `PrinterFirmwareInfo.firmware_version`):
-
-```python
-def set_temperature_support(printer_info: PrinterFirmwareInfo):
-    printer_type = printer_info.printer_type
-    if printer_type in (PrinterType.P1P, PrinterType.P1S, PrinterType.X1E, PrinterType.X1C):
-        return printer_info.firmware_version < "01.06"
-    elif printer_type in (PrinterType.A1, PrinterType.A1_MINI):
-        return printer_info.firmware_version <= "01.04"
-```
-
-| Method | Old-firmware branch | New-firmware branch |
-|---|---|---|
-| `set_nozzle_temperature(temperature, override=False)` | `M104 S{temperature}\n` (fire-and-forget) | `M109 S{temperature}\n` ("set and wait") — matches the firmware's own `M109` entry above, including its "Heating" screen update. Guard: if `temperature < 60` and `override` is `False`, warns and skips the publish. |
-| `set_bed_temperature(temperature, override=False)` | `M140 S{temperature}\n` (fire-and-forget) | `M190 S{temperature}\n` ("set and wait"). Guard: if `temperature < 40` and `override` is `False`, warns and skips the publish. |
-
-`M140`/`M190` (bed-temperature set / set-and-wait) are standard Marlin-family codes that don't
-appear elsewhere in this page's firmware-behavior documentation — only `M109` (nozzle) has a
-Bambu-specific behavior note (the "Heating" screen update) captured above. Both guards exist "to
-prevent long wait times" from the blocking wait-for-temperature codes at low targets;
-`override=True` bypasses the guard.
-
-### Lighting — `turn_light_on()` / `turn_light_off()`: not a `gcode_line` wrapper
-
-Worth calling out precisely because it's *not* the same mechanism as the firmware's `M960` toolhead
-LED code documented above: these two methods publish a `system.led_mode` command directly, bypassing
-`gcode_line`/G-code entirely:
-
-| Method | Payload |
-|---|---|
-| `turn_light_off()` | `{"system": {"led_mode": "off"}}` |
-| `turn_light_on()` | `{"system": {"led_mode": "on"}}` |
-
-There is no client-side validation and no G-code text constructed. If a client wants to control the
-toolhead logo/nozzle lights via raw G-code the way a print file does, it would need to send `M960
-S5 P0/1` or `M960 S4 P0/1` (documented above) through `send_gcode()` (below) instead — bambulabs_api
-itself does not do this for its light-toggle methods.
-
-### `send_gcode(gcode_command, gcode_check=True)` and `is_valid_gcode()`
-
-`send_gcode()` is the client's general-purpose escape hatch for sending arbitrary G-code (including,
-but not limited to, any of the custom codes documented above) via `gcode_line`:
-
-- If `gcode_command` is a `str`: when `gcode_check` is `True`, validates it with `is_valid_gcode()`
-  (raising `ValueError("Invalid G-code command")` if invalid), then sends it as a single
-  `gcode_line`.
-- If `gcode_command` is a `list[str]`: when `gcode_check` is `True`, validates **every** element
-  with `is_valid_gcode()` (same `ValueError` if any element fails), then joins the list with `"\n"`
-  and sends the whole thing as a **single** `gcode_line` command.
-
-`is_valid_gcode(line: str) -> bool` (module-level syntax check, applied per line — a generic
-syntax gate, not aware of any specific code's semantics from this page):
-
-1. Strips everything from the first `;` onward (comment removal), then strips whitespace.
-2. If the remaining line is empty, or does not match `^[GM]\d+` (must start with `G` or `M`
-   followed immediately by one or more digits — e.g. `G28`, `M104`), returns `False`.
-3. Splits the line on whitespace; for every token **after** the first (the parameters), checks it
-   matches `^[A-Z]-?\d+(\.\d+)?$` — a single uppercase letter, an optional `-` sign, one or more
-   digits, and an optional decimal fraction (e.g. `S200`, `Z-1.5`, `X10`). If any parameter token
-   fails this, returns `False`.
-4. Otherwise returns `True`.
-
-Two things worth flagging for anyone using `is_valid_gcode()` against the codes documented on this
-page (verified by running the actual regexes, not just read from the source):
-
-- **Dotted command names are fine.** The command-name check (`match(r"^[GM]\d+", line)`) uses
-  `re.match`, which only anchors the *start* of the string — it doesn't require the whole first
-  token to match. So a dotted name like `M620.1 X10 Y20 F100 P0` passes: `M620.1` satisfies `^M\d+`
-  as a prefix, and the first token is never itself checked against the stricter per-parameter regex
-  (only `tokens[1:]` are). Dotted forms such as `M620.1`, `M620.10`, `M620.11`, `M622.1`, `M9833.2`
-  are therefore **not** rejected merely for containing a `.`.
-- **Bare flag-only parameters *are* rejected — and this bites several codes on this very page.**
-  Every token after the first must match `^[A-Z]-?\d+(\.\d+)?$`, which requires at least one digit.
-  A parameter that's just a letter with no trailing number fails. Concretely, running
-  `is_valid_gcode()` against lines taken directly from this page:
-  - `G28 X` (used in both the AMS Unload and AMS Load macros above) → `False`, because `X` alone has
-    no digit.
-  - `M620 M` (the "enable filament remap" form documented under `M620` above) → `False`, because
-    `M` alone has no digit.
-  - `G28 Z P0 T300` (this page's own documented Bambu extension of `G28`) → `False` — not because of
-    `P0`/`T300` (both fine), but because the bare `Z` token has no digit either.
-
-  In other words, several of the firmware-accepted codes documented earlier on this page would be
-  rejected by `bambulabs_api`'s own client-side validator if passed to `send_gcode()` with
-  `gcode_check=True` — a real gap between the client's generic syntax gate and the firmware's actual
-  accepted syntax, worth knowing about before assuming `is_valid_gcode() == False` means "firmware
-  would also reject this."
-
-## Source
-
-- `docs/OpenBambuAPI/gcode-macros.md` (full, 504 lines)
-- `docs/bambulabs_api/local-mqtt/commands.md` (full, 481 lines)
-- `references/OpenBambuAPI/gcode.md` (full file, 360 lines)
-- `references/bambulabs_api/bambulabs_api/mqtt_client.py` — `set_temperature_support` (module-level,
-  lines 25–31), `is_valid_gcode` (module-level, lines 34–57), `__send_gcode_line`/`send_gcode`
-  (lines 605–638), `set_bed_temperature` (lines 640–668), `set_part_fan_speed` /
-  `set_aux_fan_speed` / `set_chamber_fan_speed` / `_set_fan_speed` (lines 706–764),
-  `set_bed_height` / `auto_home` (lines 766–786), `set_nozzle_temperature` (lines 848–878),
-  `turn_light_off` / `turn_light_on` (lines 440–450)
+Note that several firmware-accepted forms documented above use a bare letter parameter with **no**
+trailing digit — `G28 X` (used in the AMS Unload/Load macros), `M620 M` (enable filament remap),
+and the `Z` token in `G28 Z P0 T300` all fall into this category. A strict numeric-parameter
+validator following rule 2 above will reject these even though the firmware itself accepts them —
+worth accounting for when validating G-code client-side before sending it.

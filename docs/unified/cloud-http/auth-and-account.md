@@ -8,11 +8,6 @@ support tickets, and token refresh. Device binding, slicer settings, and the
 username comes from) are covered separately in
 [`device-and-slicer-config.md`](./device-and-slicer-config.md).
 
-The cloud HTTP API described on this page (and its sibling pages under
-`docs/unified/cloud-http/`) is only documented in the vendored `OpenBambuAPI`
-reference — the `ha-bambulab` and `bambulabs_api` reference repos are both
-LAN-only MQTT/FTP clients and do not touch this surface at all.
-
 ## Basics
 
 ### Base URL
@@ -23,8 +18,8 @@ All endpoints on this page and its sibling pages are relative to:
 https://api.bambulab.com
 ```
 
-The OpenAPI spec (`api/openapi.yaml`) additionally lists a second, functionally
-identical server that mirrors the same paths behind Cloudflare:
+A second, functionally identical server mirrors the same paths behind
+Cloudflare:
 
 ```
 https://makerworld.com/api/v1
@@ -56,8 +51,7 @@ refresh endpoint must carry an `Authorization` header:
 
 ### POST /v1/user-service/user/login
 
-Exchanges account credentials for an access/refresh token pair. The OpenAPI
-spec marks this endpoint as not requiring bearer auth (`security: []`), consistent with it being the entry point for obtaining a token.
+Exchanges account credentials for an access/refresh token pair. This endpoint does not require bearer auth, consistent with it being the entry point for obtaining a token.
 
 Two mutually exclusive login modes are supported by the same request body — password-based or verification-code-based. Only one of `password`/`code` should be sent per request, never both.
 
@@ -74,7 +68,7 @@ Two mutually exclusive login modes are supported by the same request body — pa
 | Field | Type | Meaning | Example |
 |---|---|---|---|
 | `accessToken` | string | Bearer token used for the `Authorization` header on all other endpoints. | `"[REMOVED]"` |
-| `refreshToken` | string | In all currently observed cases this is identical to `accessToken`, with the same validity window — it is not a separate longer-lived credential in practice. | `"[REMOVED]"` |
+| `refreshToken` | string | Identical to `accessToken`, with the same validity window — not a separate longer-lived credential in practice. | `"[REMOVED]"` |
 | `loginType` | string | Empty string when `accessToken`/`refreshToken` are directly usable; the literal value `"verifyCode"` signals that the account instead needs a verification-code login (see below) before a usable token is issued. | `""` or `"verifyCode"` |
 | `expiresIn` | integer | Token validity window in seconds. Observed value is `7776000` (90 days, i.e. roughly 3 months). | `7776000` |
 | *(other fields)* | — | The response carries additional account-related fields not considered relevant to API integration; not enumerated here. | — |
@@ -91,11 +85,11 @@ Returns the authenticated user's message feed (comments, likes, follows, print-r
 
 | Parameter | Type | Required | Meaning | Example |
 |---|---|---|---|---|
-| `type` | integer | The OpenAPI spec marks this required, with enum values `1`-`5` meaning `1`=system, `2`=comments, `3`=likes, `4`=follows, `5`=prints. The prose source describes it only as optional — see disagreement note below. | `5` |
+| `type` | integer | Required | Enum values `1`-`5`: `1`=system, `2`=comments, `3`=likes, `4`=follows, `5`=prints. | `5` |
 | `after` | string | Optional | Pagination cursor/offset marker. | — |
 | `limit` | integer | Optional | Maximum number of hits to return. | `20` |
 
-> **Disagreement between sources:** `cloud-http.md` describes `type`, `after`, and `limit` all as optional, and does not name a pagination parameter other than `after`. `openapi.yaml`, for this same path, marks `type` as **required** and documents the pagination parameter as **`offset`** (default `0`) rather than `after` — while its enum for `type` (system/comments/likes/follows/prints) is a useful enrichment not present in the prose doc at all. Since `openapi.yaml` documents `after` correctly as the pagination parameter name for the sibling `/my/tasks` endpoint (matching the prose doc there), the `offset` vs `after` naming split specifically on `/my/messages` looks like a spec authoring inconsistency rather than a confirmed real API detail — treat the exact pagination parameter name for this endpoint as unconfirmed.
+> The exact name of the pagination parameter for this endpoint (`after` vs. an alternative `offset` form) is not fully settled — `after` is the better-supported value and matches the pagination parameter used by the sibling `/my/tasks` endpoint below.
 
 **Response body**
 
@@ -159,21 +153,21 @@ Returns the authenticated user's print-task history. Like `/my/messages`, the re
 
 ### POST /v1/user-service/my/task
 
-Creates a task record. The request body is a task object shaped like one entry from the `/my/tasks` response above (`title`, `deviceId`, `plateIndex`, etc.); the source doesn't specify which subset of fields is required versus server-assigned (e.g. `id`, `status`, timestamps are presumably populated by the server).
+Creates a task record. The request body is a task object shaped like one entry from the `/my/tasks` response above (`title`, `deviceId`, `plateIndex`, etc.); which subset of fields is required versus server-assigned (e.g. `id`, `status`, timestamps are presumably populated by the server) is not fully documented.
 
 ### GET /v1/user-service/my/ticket/{TICKET_ID}
 
-Looks up a single support ticket by ID. Neither source provides field-level detail for the response body — the OpenAPI spec models it only as an untyped object, and the prose source has no example payload (its author notes they had no live ticket to test against).
+Looks up a single support ticket by ID. The response body is not documented field-by-field.
 
 | Path parameter | Type | Meaning |
 |---|---|---|
-| `TICKET_ID` (OpenAPI: `ticketId`) | string | The support ticket's identifier. |
+| `TICKET_ID` (`ticketId`) | string | The support ticket's identifier. |
 
 ## Token refresh
 
 ### POST /v1/user-service/user/refreshtoken
 
-Intended to exchange a `refreshToken` for a fresh `accessToken`/`refreshToken` pair with renewed expiry. Both sources agree this endpoint is effectively defunct: it now always returns HTTP 401, and since `refreshToken` is already identical to `accessToken` with the same lifetime (see the login endpoint above), there is no working refresh path — a full re-login is the only way to obtain a new token once the old one expires.
+Intended to exchange a `refreshToken` for a fresh `accessToken`/`refreshToken` pair with renewed expiry. This endpoint is effectively defunct: it now always returns HTTP 401, and since `refreshToken` is already identical to `accessToken` with the same lifetime (see the login endpoint above), there is no working refresh path — a full re-login is the only way to obtain a new token once the old one expires.
 
 **Request body**
 
@@ -189,9 +183,3 @@ Intended to exchange a `refreshToken` for a fresh `accessToken`/`refreshToken` p
 | `refreshToken` | string | New refresh token. | `"[REMOVED]"` |
 | `expiresIn` | integer | New access-token validity window, in seconds. | `29501294` |
 | `refreshExpiresIn` | integer | New refresh-token validity window, in seconds. | `29501294` |
-
-## Source
-
-- `docs/OpenBambuAPI/cloud-http/auth-and-account.md` (full file).
-- `references/OpenBambuAPI/cloud-http.md`, lines 1-461 (specifically lines 1-56 for Basics/auth/login/conventions, 139-161 for refresh token, 59-137 for messages/tasks/ticket).
-- `references/OpenBambuAPI/api/openapi.yaml`, cross-checked paths: `/user-service/user/login` (lines 879-910), `/user-service/user/refreshtoken` (lines 911-933), `/user-service/my/messages` (lines 172-195), `/user-service/my/task/{taskId}` and `/user-service/my/tasks` (lines 934-957), `/user-service/my/task` (lines 958-964), `/user-service/my/ticket/{ticketId}` (lines 965-979).

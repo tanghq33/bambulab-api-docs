@@ -1,25 +1,18 @@
 # Filament Catalog and AMS Convenience Model
 
 This page documents the filament/material catalog and the Automated
-Material System (AMS) convenience data model implemented by the
-`bambulabs_api` Python client library (PyPI package `bambulabs_api`,
-submodule pinned at tag `2.6.6`, commit `5bd1e84a`). These types model the
-filament presets Bambu Studio / Bambu Handy ship with, and the raw
-per-spool state reported by an AMS unit over the local MQTT connection.
-
-This content is entirely unique to `bambulabs_api` — neither `ha-bambulab`
-nor `OpenBambuAPI`'s documentation set has a comparable static material
-database or these convenience wrapper classes — so it is carried forward
-essentially unchanged (re-homed and re-linked) rather than merged with
-anything.
+Material System (AMS) convenience data model provided by the client
+library. These types model the filament presets Bambu Studio / Bambu Handy
+ship with, and the raw per-spool state reported by an AMS unit over the
+local MQTT connection.
 
 **Division of labor with the raw AMS wire-schema page**: for the raw AMS
 wire schema as it appears in MQTT payloads (`AMSList`/`AMSInstance`/
 `AMSTray` and their fields), see
 [`../local-mqtt/state-schema/ams.md`](../local-mqtt/state-schema/ams.md).
 That page documents the raw wire schema; *this* page is the adjacent
-static-material-database-plus-convenience-wrapper layer built on top of it
-by `bambulabs_api`. The two are complementary, not overlapping — this page
+static-material-database-plus-convenience-wrapper layer built on top of it.
+The two are complementary, not overlapping — this page
 does not restate that wire schema, and that page does not restate this
 static catalog.
 
@@ -267,17 +260,3 @@ filament tray slots.
 | `get_filament_tray(tray_index)` | Returns `filament_trays.get(tray_index)` — `None` if the slot has no tray (rather than raising `KeyError`). |
 | `__getitem__(index)` | Returns `filament_trays[index]`; raises `KeyError` if absent (contrast with `get_filament_tray`, which returns `None`). |
 | `__setitem__(index, filament_tray)` | Sets `filament_trays[index] = filament_tray`. |
-
-## Source
-
-- `docs/bambulabs_api/filament-and-ams.md` — carried forward in full (no
-  merge needed; unique to `bambulabs_api`).
-- `references/bambulabs_api/bambulabs_api/filament_info.py` (full file, 243
-  lines) — `AMSFilamentSettings` (lines 9–27), `Filament` (lines 30–150,
-  including `_missing_` classmethod at lines 143–150), `FilamentTray`
-  (lines 153–243, including `keys()` at 200–209, `from_dict()` at 211–226,
-  `filament` cached property at 228–243).
-- `references/bambulabs_api/bambulabs_api/ams.py` (full file, 81 lines) —
-  `AMSHub` (lines 7–22), `AMS` (lines 25–81, including `process_trays` at
-  41–47, `set_filament_tray`/`get_filament_tray` at 49–75,
-  `__getitem__`/`__setitem__` at 77–81).

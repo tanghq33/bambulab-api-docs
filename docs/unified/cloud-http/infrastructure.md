@@ -2,9 +2,8 @@
 
 Bambu Lab runs several parallel deployments of its cloud stack — production plus a chain of
 pre-production/QA/dev/stress environments used internally before a release reaches the public API.
-The list below was recovered from a runtime memory dump of the Bambu Handy Android APK (i.e. these
-hostnames were sitting in the app's process memory at runtime, not published anywhere), so treat the
-internal-only entries as unofficial and possibly unstable across app releases.
+The internal-only entries below are undocumented and should be treated as unofficial and possibly
+unstable across app releases.
 
 ## API environments
 
@@ -105,8 +104,8 @@ documented in [`makerworld-api.md`](./makerworld-api.md).
 ## TUTK camera protocol (pointer)
 
 The Bambu Handy app also embeds ThroughTek Kalay (TUTK) for peer-to-peer camera streaming directly
-to/from the printer, separate from the cloud API/MQTT surface. The source section only inventories
-the SDK components observed, without full protocol detail:
+to/from the printer, separate from the cloud API/MQTT surface. Only the SDK components observed are
+inventoried here, without full protocol detail:
 
 | Component | Notes |
 |---|---|
@@ -121,10 +120,3 @@ this page — see [`../camera-and-video/cloud-relay-video.md`](../camera-and-vid
 which also covers how the `ttcode`/`passwd`/`authkey` credentials minted by the
 `POST /v1/iot-service/api/user/ttcode` endpoint (documented in
 [`project-and-tasks.md`](./project-and-tasks.md)) are used to establish this P2P session.
-
-## Source
-
-- `docs/OpenBambuAPI/cloud-http/infrastructure.md` (full file).
-- `references/OpenBambuAPI/cloud-http.md` lines 1035-1119 (Infrastructure: API Environments, MQTT
-  Brokers, MQTT Log Topics, Internal Portals, Support Domains, Store Domains, Feature Flags and
-  Telemetry, TUTK Camera Protocol)

@@ -3,17 +3,14 @@
 Covers five `api.bambulab.com` REST endpoints under the `iot-service` microservice that deal with
 sliced-print "profiles" (a saved slicer configuration + plate/filament plan attached to a model),
 "projects" (the container a profile belongs to), print "tasks", and the TTCode endpoint used to
-mint short-lived camera-viewing credentials. All examples below are taken from live captures in the
-source repo with account-specific identifiers redacted as `[REMOVED]`.
+mint short-lived camera-viewing credentials. All examples below are taken from live captures with
+account-specific identifiers redacted as `[REMOVED]`.
 
 ## Profile Detail — `GET /v1/iot-service/api/user/profile/{PROFILE_ID}`
 
 Returns one saved slicer profile: its lifecycle metadata, the model/nozzle it targets, the config
-files backing it, and a plate-by-plate breakdown of filament usage. The OpenAPI spec
-(`api/openapi.yaml`) lists this same path as `/iot-service/api/user/profile/{userId}` and confirms it
-takes a required path parameter and an optional `model_id` query parameter, but otherwise leaves the
-response as an untyped object — all field-level detail below comes from the captured JSON in
-`cloud-http.md`.
+files backing it, and a plate-by-plate breakdown of filament usage. The endpoint takes a required
+path parameter and an optional `model_id` query parameter.
 
 ### Query parameters
 
@@ -108,8 +105,7 @@ A flat summary of materials used across all plates.
 
 ## Project List — `GET /v1/iot-service/api/user/project`
 
-Lists every project owned by the authenticated user. The OpenAPI spec documents the same path and
-example shape and adds no fields beyond what's shown here.
+Lists every project owned by the authenticated user.
 
 ### Response
 
@@ -136,10 +132,7 @@ example shape and adds no fields beyond what's shown here.
 ## Project Detail — `GET /v1/iot-service/api/user/project/{PROJECT_ID}`
 
 Returns one project plus every profile attached to it (nested, same shape as the standalone profile
-endpoint above) and upload/download bookkeeping fields. The OpenAPI spec confirms this path
-(`/iot-service/api/user/project/{projectId}`) and describes the response only as "full project
-details including profiles, plates, materials, and upload URLs" without further field types — the
-table below is sourced entirely from the captured JSON.
+endpoint above) and upload/download bookkeeping fields.
 
 ### Response
 
@@ -165,12 +158,9 @@ table below is sourced entirely from the captured JSON.
 
 ## Task Detail — `GET /v1/iot-service/api/user/task/{TASK_ID}`
 
-Meant to return details about a single print/slice task. The source author notes that in their own
-testing this call consistently returned `403` even against their own tasks, so the only captured
-response is the error shape (no successful payload is available to document). The OpenAPI spec lists
-the same path (`/iot-service/api/user/task/{taskId}`) with just a `taskId` path parameter and an
-untyped "print task details" response — it does not resolve what a successful body looks like either.
-Because no working response has ever been captured, the field list below should be read as "the
+Meant to return details about a single print/slice task. In practice this call consistently returns
+`403`, even against the requesting account's own tasks, so the only captured response is the error
+shape (no successful payload is available to document). The field list below should be read as "the
 shape of the error response," not a confirmed success schema — a real `200` may have a different or
 larger set of fields.
 
@@ -205,10 +195,9 @@ itself (what `ttcode`/`passwd`/`authkey` are actually used for on the wire — t
 session) is documented in the cloud-relay section of
 [`../camera-and-video/cloud-relay-video.md`](../camera-and-video/cloud-relay-video.md), not here.
 
-The OpenAPI spec adds one useful detail the prose capture doesn't spell out: it labels this endpoint
-as generating a **TUTK** (ThroughTek P2P/UDT) connection code, i.e. `ttcode` is a ThroughTek
-peer-to-peer session token rather than a Bambu-proprietary format, and describes the credentials as
-being for "camera/LAN access" generally, not just video.
+This endpoint generates a **TUTK** (ThroughTek P2P/UDT) connection code — `ttcode` is a ThroughTek
+peer-to-peer session token rather than a Bambu-proprietary format — and the credentials are for
+camera/LAN access generally, not just video.
 
 ### Request
 
@@ -226,10 +215,3 @@ being for "camera/LAN access" generally, not just video.
 | `ttcode` | string | ThroughTek (TUTK) P2P connection code for the device. |
 | `passwd` | string | Companion password/secret for the P2P session. |
 | `authkey` | string | Additional auth key for the P2P session. |
-
-## Source
-
-- `docs/OpenBambuAPI/cloud-http/project-and-tasks.md` (full file).
-- `references/OpenBambuAPI/cloud-http.md` lines 461–1035 (specifically the `GET /v1/iot-service/api/user/profile/{PROFILE_ID}`, `GET /v1/iot-service/api/user/project`, `GET /v1/iot-service/api/user/project/{PROJECT_ID}`, `GET /v1/iot-service/api/user/task/{TASK_ID}`, and `POST /v1/iot-service/api/user/ttcode` sections, lines 461–718).
-- `references/OpenBambuAPI/api/openapi.yaml` — cross-checked paths `/iot-service/api/user/profile/{userId}` (line 76), `/iot-service/api/user/project` (line 1055), `/iot-service/api/user/project/{projectId}` (line 1069), `/iot-service/api/user/task/{taskId}` (line 96), and `/iot-service/api/user/ttcode` (line 64).
-- Cross-referenced within this repo: [`../camera-and-video/cloud-relay-video.md`](../camera-and-video/cloud-relay-video.md) (TUTK/Kalay P2P session using `ttcode`/`passwd`/`authkey`).

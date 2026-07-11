@@ -1,17 +1,17 @@
-# Unified Bambu Lab Printer API Reference
+---
+slug: /
+---
 
-This is the complete, merged documentation of Bambu Lab's printer and cloud API, combining
-everything learned from the three vendored reverse-engineering references:
+# Bambu Lab Printer API Reference
 
-- [`ha-bambulab`](../ha-bambulab/) (a Home Assistant integration's `pybambu` client) — deepest on local-MQTT connection handling and state schema, plus the printer capability matrix and HMS/print-error text database.
-- [`bambulabs_api`](../bambulabs_api/) (a standalone Python client library) — the filament/material catalog, nozzle-type/diameter enums, and real client-implementation gotchas.
-- [`OpenBambuAPI`](../OpenBambuAPI/) (a community documentation repo) — the only source covering the cloud HTTP API, the X.509 command-signing security model, cloud video relay, G-code macros, and the broadest local-MQTT command catalog.
+Documentation of Bambu Lab's printer and cloud API: the local MQTT interface, the cloud HTTP API,
+camera/video streaming, security/auth, G-code, printer models, and the filament/AMS system.
 
-**This is the primary reference going forward.** The three per-repo folders linked above remain in place as a provenance/traceability layer — every page here cites back to the specific per-repo doc(s) (and, transitively, the exact `references/<repo>/...` source file) it was merged or carried forward from, in its `## Source` section.
+## Before you start
 
-## Known discrepancies
-
-Read [`known-discrepancies.md`](./known-discrepancies.md) first if you're implementing a client. The three references reverse-engineered the same printers independently and disagree on a handful of specifics — fan-speed field units, local TLS validation strategy, MQTT QoS for stop/pause/resume, `sequence_id` handling, and the connect-time handshake shape. Each is recorded as an open question with every source's claim cited, not silently resolved.
+Read [Caveats and Uncertain Behavior](./caveats.md) if you're implementing a client — it lists the
+handful of fields and behaviors that aren't fully confirmed and may vary by firmware or printer
+model.
 
 ## Local MQTT
 
@@ -24,7 +24,7 @@ Read [`known-discrepancies.md`](./known-discrepancies.md) first if you're implem
   - [`overview.md`](./local-mqtt/state-schema/overview.md) — start here; how the payload is assembled and requested.
   - [`device-and-system.md`](./local-mqtt/state-schema/device-and-system.md) — `Device`, `Info`, `Upgrade`, `HomeFlag`, `ExtruderTool`, `Extruder`, `online`.
   - [`print-job.md`](./local-mqtt/state-schema/print-job.md) — `PrintJob`, `Speed`, `StageAction`, `upload`.
-  - [`temperature-fans-lights.md`](./local-mqtt/state-schema/temperature-fans-lights.md) — `Temperature`, `Fans` (⚠ unit discrepancy), `Lights`, `Hotend`/`HotendRack`.
+  - [`temperature-fans-lights.md`](./local-mqtt/state-schema/temperature-fans-lights.md) — `Temperature`, `Fans`, `Lights`, `Hotend`/`HotendRack`.
   - [`ams.md`](./local-mqtt/state-schema/ams.md) — `AMSList`, `AMSInstance`, `AMSTray`, `ExternalSpool`.
   - [`camera-images.md`](./local-mqtt/state-schema/camera-images.md) — `Camera`, `ChamberImage`, `CoverImage`, `PickImage`, `xcam` AI feature flags.
   - [`hms-and-errors.md`](./local-mqtt/state-schema/hms-and-errors.md) — `HMSList`, `HMSNotification`, `PrintError` wire fields.
@@ -34,7 +34,7 @@ Read [`known-discrepancies.md`](./known-discrepancies.md) first if you're implem
 - [`cloud-http/auth-and-account.md`](./cloud-http/auth-and-account.md) — base URL/auth, login flows, messages, tasks, tickets, token refresh.
 - [`cloud-http/device-and-slicer-config.md`](./cloud-http/device-and-slicer-config.md) — account preference (source of the cloud MQTT user ID), slicer resource/settings, device bind/info/version, notifications, print status.
 - [`cloud-http/project-and-tasks.md`](./cloud-http/project-and-tasks.md) — profile, project list/detail, task detail, the `ttcode` camera-credential endpoint.
-- [`cloud-http/undocumented-endpoints.md`](./cloud-http/undocumented-endpoints.md) — reverse-engineered microservice stubs (15 services) from the Bambu Handy APK.
+- [`cloud-http/undocumented-endpoints.md`](./cloud-http/undocumented-endpoints.md) — undocumented microservice stubs (15 services) used by the mobile app.
 - [`cloud-http/infrastructure.md`](./cloud-http/infrastructure.md) — API environments, MQTT broker addresses, internal portals, support/store domains, feature flags.
 - [`cloud-http/makerworld-api.md`](./cloud-http/makerworld-api.md) — MakerWorld/design-services API, plus the print-from-MakerWorld workflow.
 
@@ -64,7 +64,3 @@ Read [`known-discrepancies.md`](./known-discrepancies.md) first if you're implem
 ## Filament & AMS
 
 - [`filament-and-ams/material-catalog.md`](./filament-and-ams/material-catalog.md) — the 50-preset filament/material catalog and the `AMSHub`/`FilamentTray` convenience layer above the raw AMS wire schema.
-
-## Scope note
-
-`bambulabs_api`'s `python-client/printer-api.md` (its high-level `Printer` facade class — method names like `start_print()`) is deliberately **not** carried into this unified reference: it documents one specific third-party library's API surface, not the printer's own protocol. See [`../bambulabs_api/python-client/printer-api.md`](../bambulabs_api/python-client/printer-api.md) if you want that SDK-level view.

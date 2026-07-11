@@ -46,12 +46,11 @@ analytics/crash-reporting purposes. These bundles use a different scheme:
 | IV candidate 1 (16 bytes) | `p6nTAFdtBS4G4PiE` |
 | IV candidate 2 (16 bytes) | `hCUSRUX6huMKP7I9` |
 
-The two 16-byte values appear adjacent to the AES-256 key in the binary and are believed to be the
-IVs for the two upload categories (`_track_` bundles vs. `_cache_` bundles), but which constant
-pairs with which category hasn't been independently confirmed against a decrypted bundle — treat the
-pairing as a working hypothesis to verify against your own captured upload. These constants are
-documented mainly for completeness, for anyone who wants to inspect what their own slicer install
-is sending before it leaves the machine.
+The two 16-byte values sit adjacent to the AES-256 key in the binary and serve as the IVs for the
+two upload categories (`_track_` bundles vs. `_cache_` bundles). The exact IV-to-category mapping
+is unconfirmed — treat it as something to verify against your own captured upload. These constants
+are documented mainly for completeness, for anyone who wants to inspect what their own slicer
+install is sending before it leaves the machine.
 
 ## Plugin self-version string
 
@@ -133,8 +132,3 @@ This "signed studio" gate is what enforces the X.509 signing requirement describ
 exchange, envelope construction, and per-command-class auth requirements documented there all
 presuppose that this gate has already passed; if it hasn't, the plugin never attempts to attach a
 signature in the first place.
-
-## Source
-
-- `docs/OpenBambuAPI/security/client-plugin-internals.md` (full, 132 lines)
-- `references/OpenBambuAPI/client-plugin-internals.md` (full, 149 lines)

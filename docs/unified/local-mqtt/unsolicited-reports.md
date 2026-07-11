@@ -6,12 +6,8 @@ printer replies with a matching report. The messages on this page are different 
 them on its own initiative (as state changes or as log/telemetry events occur), rather than strictly
 in direct response to a specific request. They are "semi-solicited" in the sense that a client can
 nudge some of them into appearing sooner or in full (e.g. by sending `pushing.pushall` — see
-`connection.md` §12 for that flow, and its `pybambu`/`bambulabs_api` client-side variants), but the
-printer will also emit them unprompted during normal operation.
-
-This page is carried forward from the OpenBambuAPI reference, which is the only one of the three
-vendored sources to document this "unsolicited push" behavior explicitly; it is not merged with
-anything from `ha-bambulab` or `bambulabs_api`.
+[`connection.md`](connection.md) §12 for that flow), but the printer will also emit them unprompted
+during normal operation.
 
 ## print.push_status
 
@@ -22,8 +18,8 @@ Behavior differs by hardware:
 
 - **X1 series**: every `push_status` report is a complete snapshot of the full status object.
 - **P1 series**: for performance reasons, a `push_status` report normally contains only the fields
-  that changed since the previous report (a delta), not the full object. A client can force a complete
-  snapshot by sending the `pushing.pushall` request.
+  that changed since the previous report (a delta), not the full object. A client can force a
+  complete snapshot by sending the `pushing.pushall` request.
 
 The full field-by-field schema of this status object is documented separately at
 [`state-schema/overview.md`](state-schema/overview.md) — this page only covers the push's
@@ -49,7 +45,7 @@ Generic shape:
 ```
 
 Because `param` is just a string, the printer uses several distinct message formats within it for
-different kinds of events. The formats documented in the source are:
+different kinds of events:
 
 | `param` pattern | Meaning | Example |
 |---|---|---|
@@ -57,7 +53,7 @@ different kinds of events. The formats documented in the source are:
 | `[BMC] M900 KX.XXXX, LX.XXXXX, MX.XXXXX` | Reported after a LIDAR-based pressure-advance calibration; the `K`/`L`/`M` values are the calibrated pressure-advance parameters | `[BMC] M900 K0.0250, L1.02030, M0.03500` |
 | `[AMS][TASK]amsX temp:XX.X;humidity:XX%;humidity_idx:X` | Raw AMS humidity telemetry for AMS unit `X`: temperature reading, raw humidity percentage, and a discretized humidity index/level | `[AMS][TASK]ams0 temp:18.4;humidity:30%;humidity_idx:4` |
 
-Full examples from the source:
+Full examples:
 
 ```json
 {
@@ -89,14 +85,6 @@ Full examples from the source:
 }
 ```
 
-The AMS humidity telemetry line above overlaps in subject matter with the structured AMS state fields
-documented in [`commands-ams-system-camera.md`](commands-ams-system-camera.md); this free-form
-`mc_print.push_info` line is a raw log echo, not the structured AMS report itself.
-
-## Source
-
-- `docs/OpenBambuAPI/local-mqtt/unsolicited-reports.md`
-
-Underlying reference file cited by that per-repo doc:
-
-- `references/OpenBambuAPI/mqtt.md` lines 859-1145.
+The AMS humidity telemetry line above overlaps in subject matter with the structured AMS state
+fields documented in [`commands-ams-system-camera.md`](commands-ams-system-camera.md); this
+free-form `mc_print.push_info` line is a raw log echo, not the structured AMS report itself.

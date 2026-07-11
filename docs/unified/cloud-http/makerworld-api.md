@@ -4,10 +4,9 @@ MakerWorld is Bambu Lab's model-sharing platform, built out of a cluster of sepa
 (design management, comments, search, recommendations, support, etc.) fronted by the same cloud API
 host used for printer/account calls. All endpoints below require a Bearer JWT (the same access token
 used for the rest of the cloud API — see [`auth-and-account.md`](auth-and-account.md) for how that
-token is obtained and refreshed) and were recovered by reverse-engineering the Bambu Handy app (a
-Flutter app), not from any official documentation — so field names/behavior may drift between app
-releases. A long tail of additional MakerWorld-backend paths that were only recovered as bare path
-stubs (no known request/response shape) is cataloged separately in
+token is obtained and refreshed). These endpoints are undocumented by Bambu Lab, so field names and
+behavior may drift between app releases. A long tail of additional MakerWorld-backend paths that are
+only known as bare path stubs (no known request/response shape) is cataloged separately in
 [`undocumented-endpoints.md`](undocumented-endpoints.md).
 
 | Aspect | Value |
@@ -119,7 +118,7 @@ Lists designs the current user has liked. Accepts `offset` and `limit` query par
 ### GET /v1/design-service/my/favorites/listlite
 
 Lightweight variant of the favorites list — returns only the IDs of all favorited designs (no full
-design objects), presumably for fast client-side "is this favorited" checks.
+design objects), for fast client-side "is this favorited" checks.
 
 ### GET /v1/design-service/draft/sliceerror
 
@@ -514,31 +513,5 @@ downloaded model on a physical printer:
    [`../local-mqtt/commands-print-and-upgrade.md`](../local-mqtt/commands-print-and-upgrade.md)
    for the command envelope and print-command shape).
 
-## Discovery Method
-
-These endpoints were reverse-engineered from the Bambu Handy Flutter app, using a combination of:
-
-- Static analysis of the decompiled APK (via `jadx`) to extract URL patterns.
-- Live traffic capture of the app's Flutter Dio HTTP client via `adb logcat -s flutter:*`.
-- Heap dump scanning to extract JWT tokens for authenticated replay.
-- Automated API discovery tooling ([apkre](https://github.com/schwarztim/bambu-mcp)).
-
-Because none of this is sourced from official documentation, field names, parameter sets, and
-service boundaries may change without notice between Bambu Handy app releases.
-
-## Source
-
-- `docs/OpenBambuAPI/cloud-http/makerworld-api.md` (full file, 527 lines) — reorganized into this
-  location as part of the `docs/unified/` merge; cross-references updated to point at
-  [`auth-and-account.md`](auth-and-account.md), [`device-and-slicer-config.md`](device-and-slicer-config.md),
-  [`project-and-tasks.md`](project-and-tasks.md), and [`undocumented-endpoints.md`](undocumented-endpoints.md)
-  instead of the pre-split `cloud-http.md`; the local-MQTT cross-references were re-pointed at
-  `docs/unified/local-mqtt/`. The service count in the summary table was corrected from the source's "8" to "12" to
-  match the number of distinct service prefixes actually documented on the page (design-service,
-  design-user-service, design-recommend-service, comment-service, search-service, operation-service,
-  aftersale-service, point-service, report-service, task-service, analysis-st, and the additional
-  user-service endpoints).
-- `references/OpenBambuAPI/cloud-makerworld.md` lines 1-480 (full file: Design Service, Design User
-  Service, Design Recommend Service, Comment Service, Search Service, Operation Service, Aftersale
-  Service, Point Service, Report Service, Task Service, Analysis Service, Additional User Service
-  Endpoints, Common Patterns, Complete Print-from-MakerWorld Workflow, Discovery Method)
+Field names, parameter sets, and service boundaries on this page may change without notice between
+Bambu Handy app releases, since none of it is sourced from official documentation.

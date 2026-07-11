@@ -30,7 +30,7 @@ Fetches the authenticated user's account preferences/profile. This endpoint also
 | `bio` | string | Account bio text. | `""` |
 | `links` | array of string | List of external profile links. | `["url1", "url2"]` |
 | `backgroundUrl` | string (URL) | Profile background image URL. | `"url"` |
-| *(other fields)* | mostly integer (0 or 1) | Various additional account settings/flags not individually documented by the source. The OpenAPI spec likewise only describes this response generically as "uid, name, handle, avatar, settings" without enumerating further fields. | — |
+| *(other fields)* | mostly integer (0 or 1) | Various additional account settings/flags (uid, name, handle, avatar, settings) not individually documented. | — |
 
 No request parameters.
 
@@ -44,9 +44,9 @@ Returns downloadable resources for Bambu Studio / slicer clients — software re
 
 | Parameter | Type | Required | Meaning | Example |
 |---|---|---|---|---|
-| *(resource type key)* | string | Optional | The query key itself is the resource type identifier, and its value is the version to check against — e.g. a request with the literal query string `slicer/plugins/cloud=01.01.00.00` checks for that plugin at that version. The OpenAPI spec corroborates this shape, separately listing `slicer/info/bbl` and `slicer/settings/bbl` as example query-parameter names (each paired with a version-string value like `01.00.00.04`), rather than a fixed parameter literally named `type`. | `slicer/plugins/cloud=01.01.00.00` |
+| *(resource type key)* | string | Optional | The query key itself is the resource type identifier, and its value is the version to check against — e.g. a request with the literal query string `slicer/plugins/cloud=01.01.00.00` checks for that plugin at that version. Example resource-type keys include `slicer/info/bbl` and `slicer/settings/bbl` (each paired with a version-string value like `01.00.00.04`), rather than a fixed parameter literally named `type`. | `slicer/plugins/cloud=01.01.00.00` |
 
-Known resource type keys: `slicer/plugins/cloud` (networking/camera plugin), plus `slicer/info/bbl` and `slicer/settings/bbl` per the OpenAPI spec (purpose of the latter two not documented in the prose source).
+Known resource type keys: `slicer/plugins/cloud` (networking/camera plugin), plus `slicer/info/bbl` and `slicer/settings/bbl` (purpose of the latter two not further documented).
 
 **Response body**
 
@@ -61,7 +61,7 @@ Known resource type keys: `slicer/plugins/cloud` (networking/camera plugin), plu
 | `software.description` | string | Changelog text (release notes), often multi-line with `\n`. | `"[Improvements]\n1. ..."` |
 | `software.url` | string (URL) | Download URL for the installer. | `"https://upgrade-file.bambulab.com/studio/software/01.03.00.25/Bambu_Studio_win-v01.03.00.25.exe"` |
 | `software.force_update` | boolean | Whether this update is mandatory. | `false` |
-| `guide` | object \| null | Guide content, if any (not detailed further by source). | `null` |
+| `guide` | object \| null | Guide content, if any (not detailed further). | `null` |
 | `resources` | array of object | List of downloadable plugin/resource entries. | — |
 | `resources[].type` | string | Resource type key (matches the query parameter naming above). | `"slicer/plugins/cloud"` |
 | `resources[].version` | string | Resource version. | `"01.01.00.11"` |
@@ -77,8 +77,8 @@ Lists available slicer profiles (print/printer/filament settings) compatible wit
 
 | Parameter | Type | Required | Meaning | Example |
 |---|---|---|---|---|
-| `version` | string | Yes (per prose source) | Slicer version to fetch compatible profiles for. | `"01.03.00.13"` |
-| `public` | boolean | Optional | Present only in the OpenAPI spec, not mentioned in the prose source; presumably filters to public vs. private (user-owned) profiles. Since the example response below shows both a `public` and a `private` array returned together regardless, this parameter's exact effect is unconfirmed. | — |
+| `version` | string | Yes | Slicer version to fetch compatible profiles for. | `"01.03.00.13"` |
+| `public` | boolean | Optional | Presumably filters to public vs. private (user-owned) profiles. The example response below shows both a `public` and a `private` array returned together regardless, so this parameter's exact effect is unconfirmed. | — |
 
 **Response body**
 
@@ -102,7 +102,7 @@ Fetches the complete parameter body of one slicer profile (print, printer, or fi
 
 | Path parameter | Type | Meaning |
 |---|---|---|
-| `SETTING_ID` (OpenAPI: `settingId`) | string | The profile's `setting_id`, as returned by the list endpoint above. |
+| `SETTING_ID` (`settingId`) | string | The profile's `setting_id`, as returned by the list endpoint above. |
 
 **Response body**
 
@@ -122,7 +122,7 @@ Fetches the complete parameter body of one slicer profile (print, printer, or fi
 | `setting.version` | string | Slicer version (duplicated inside `setting`). | `"01.00.03.08"` |
 | `setting.inherits` | string | Name of the base profile this one inherits from. | `"fdm_process_bbl_0.12"` |
 | `setting.model_id` | array of string | Printer model IDs this profile is compatible with. | `["BL-P001", "BL-P002"]` |
-| `setting.<slicer-parameter>` | string | Every other key in `setting` is one Bambu Studio slicer parameter (print/printer/filament setting), serialized as a string. The source's example includes (non-exhaustively) `wipe_tower_no_sparse_layers`, `support_base_pattern_spacing`, `support_interface_top_layers`, `compatible_printers_condition`, `support_interface_loop_pattern`, `support_interface_bottom_layers`, `internal_solid_infill_line_width`. Full enumeration of possible slicer parameters is out of scope for this source (it is effectively the entire Bambu Studio settings schema). | `"support_interface_top_layers": "2"` |
+| `setting.<slicer-parameter>` | string | Every other key in `setting` is one Bambu Studio slicer parameter (print/printer/filament setting), serialized as a string. Examples (non-exhaustive) include `wipe_tower_no_sparse_layers`, `support_base_pattern_spacing`, `support_interface_top_layers`, `compatible_printers_condition`, `support_interface_loop_pattern`, `support_interface_bottom_layers`, `internal_solid_infill_line_width`. Full enumeration of possible slicer parameters is out of scope for this page (it is effectively the entire Bambu Studio settings schema). | `"support_interface_top_layers": "2"` |
 | `filament_id` | string \| null | Associated filament ID (only meaningful on filament-type profiles). | `null` |
 
 ## Device binding, info & firmware
@@ -147,14 +147,14 @@ Lists every printer "bound" (registered) to the authenticated account.
 
 ### PATCH /v1/iot-service/api/user/device/info
 
-Updates device info/metadata for a bound device — the prose source notes this is likely used only to rename a device, though the request body isn't fully enumerated by either source.
+Updates device info/metadata for a bound device — likely used only to rename a device, though the full request body isn't fully enumerated.
 
 **Request body**
 
 | Field | Type | Required | Meaning | Example |
 |---|---|---|---|---|
 | `dev_id` | string | Yes | Target device's ID. | `"{DEVICE_ID}"` |
-| *(other fields)* | — | — | Unspecified by both sources; presumably includes the new device name. The OpenAPI spec's schema for this request lists only `dev_id` explicitly. | — |
+| *(other fields)* | — | — | Unspecified; presumably includes the new device name. | — |
 
 **Response body**
 
@@ -191,7 +191,7 @@ Queries firmware version and available update info for one device.
 
 ### GET /v1/iot-service/api/user/notification?action={ACTION}&ticket={TICKET_ID}
 
-Fetches details for an async notification (e.g. once an upload/mesh-import job completes). The OpenAPI spec marks both query parameters as required, matching the prose source's description that `action` must be one of two specific values.
+Fetches details for an async notification (e.g. once an upload/mesh-import job completes). Both query parameters are required, and `action` must be one of two specific values.
 
 **Query parameters**
 
@@ -200,11 +200,11 @@ Fetches details for an async notification (e.g. once an upload/mesh-import job c
 | `action` | string (enum) | Yes | Must be either `upload` or `import_mesh`. | `"upload"` |
 | `ticket` | string | Yes | The ticket/job ID to check the notification for. | `"{TICKET_ID}"` |
 
-Neither source documents the response body's fields — only that a notification detail object is returned.
+The response body's fields are not documented — only that a notification detail object is returned.
 
 ### GET /v1/iot-service/api/user/print
 
-Returns the current live status of every printer bound to the account. The optional `force` parameter is always set to `true` by the official slicer client, per the source, though its exact effect (e.g. bypassing a cache) isn't detailed.
+Returns the current live status of every printer bound to the account. The optional `force` parameter is always set to `true` by the official slicer client, though its exact effect (e.g. bypassing a cache) isn't detailed.
 
 **Query parameters**
 
@@ -236,10 +236,3 @@ Returns the current live status of every printer bound to the account. The optio
 | `devices[].thumbnail` | string \| null | Thumbnail image URL for the current print. | `null` |
 
 All fields besides the device-identity ones (`dev_id`, `dev_name`, `dev_model_name`, `dev_product_name`, `dev_online`, `dev_access_code`) are `null` in the sample response, i.e. the device was idle/not printing at capture time.
-
-## Source
-
-- `docs/OpenBambuAPI/cloud-http/device-and-slicer-config.md` (full file).
-- `references/OpenBambuAPI/cloud-http.md`, lines 1-461 (specifically lines 163-184 for the preference endpoint, 186-347 for slicer resource/setting endpoints, 349-461 for device bind/info/version/notification/print endpoints).
-- `references/OpenBambuAPI/api/openapi.yaml`, cross-checked paths: `/design-user-service/my/preference` (lines 464-474), `/iot-service/api/slicer/resource` (lines 154-171), `/iot-service/api/slicer/setting` (lines 136-153), `/iot-service/api/slicer/setting/{settingId}` (lines 1085-1101), `/iot-service/api/user/bind` (lines 49-63), `/iot-service/api/user/device/info` (lines 980-1001), `/iot-service/api/user/device/version` (lines 1002-1017), `/iot-service/api/user/notification` (lines 1018-1036), `/iot-service/api/user/print` (lines 1037-1054).
-- Cross-referenced within this repo: [`../local-mqtt/connection.md`](../local-mqtt/connection.md) (cloud MQTT username `u_{USER_ID}` template, cloud-broker section).

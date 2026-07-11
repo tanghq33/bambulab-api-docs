@@ -6,10 +6,9 @@ change, presenting the LAN access-code password (see [`../local-mqtt/connection.
 was sufficient to issue any command; afterwards, a class of commands is rejected unless the JSON
 envelope also carries an RSA signature tied to a per-printer client certificate that the calling
 app/slicer had to obtain from Bambu's cloud first. This page documents that
-certificate-exchange-then-sign flow as captured from the Bambu Handy app (v3.x) talking to a P1S
-printer, plus adjacent material (an inner `gcode_line` payload transform, one additional MQTT
-command, a TUTK note, and the observed filament ID table) that lives in the same source file. See
-also the community writeup at
+certificate-exchange-then-sign flow, captured from the Bambu Handy app (v3.x) talking to a P1S
+printer, along with related material: an inner `gcode_line` payload transform, one additional MQTT
+command, a TUTK note, and a filament ID table. See also the community writeup at
 [Hackaday: X.509 Certificate and Private Key Extracted](https://hackaday.com/2025/01/19/bambu-connects-authentication-x-509-certificate-and-private-key-extracted/).
 
 This signing requirement gates the local MQTT commands documented in
@@ -196,10 +195,12 @@ be independently verified:
    v1.5 padding, and SHA-256 — this succeeds only if the envelope truly matches what the private key
    signed.
 
-The source's reference implementation of this exact check uses Python's `cryptography` library
-(`x509.load_pem_x509_certificate`, `padding.PKCS1v15()`, `hashes.SHA256()`, `pubkey.verify(...)`)
-against a saved `envelope.json` and `leaf.pem`. Corrections are welcome if the canonicalization turns
-out to differ for other command families or firmware tracks not yet captured.
+This check can be implemented with any standard cryptography library capable of RSA-SHA256
+PKCS#1 v1.5 verification — for example, Python's `cryptography` package
+(`x509.load_pem_x509_certificate`, `padding.PKCS1v15()`, `hashes.SHA256()`, `pubkey.verify(...)`).
+The canonicalization rule above has been confirmed for the `print` command family; other command
+families have not yet been observed carrying a signed envelope, so the rule should be re-verified
+before assuming it applies unchanged elsewhere.
 
 ## Per-printer client certificates
 
@@ -207,7 +208,7 @@ The certificate obtained from the `/cert` endpoint is not a generic app credenti
 certificate scoped to one specific printer. Observed properties:
 
 - Leaf certificate carries `CN=<printer serial>` and chains up to the BBL CA (the same CA bundle
-  referenced in [`tls.md`](tls.md) / `examples/ca_cert.pem`).
+  referenced in [`tls.md`](tls.md)).
 - Validity windows on observed leaves run roughly 10 years — effectively long-lived.
 - The firmware's acceptance criterion appears to be simply: any client certificate that chains to
   BBL CA and whose CN matches the printer's own serial number. No additional binding/pinning beyond
@@ -316,8 +317,7 @@ content typically carried in its `param` string, is documented in
 
 ### `extrusion_cali_sel`
 
-Selects a filament for extrusion calibration. Not present in the original (pre-X.509) OpenBambuAPI
-command documentation.
+Selects a filament for extrusion calibration.
 
 **Request:**
 
@@ -356,14 +356,10 @@ catalogued in
 
 ## TUTK (ThroughTek) P2P protocol
 
-Alongside MQTT, the Bambu Handy app uses ThroughTek's Kalay SDK for peer-to-peer camera streaming.
-The transport-level details of that protocol (session negotiation, stream framing, SDK library
-names, region configuration) are documented separately in
-[`../../OpenBambuAPI/camera-and-video/cloud-relay-video.md`](../../OpenBambuAPI/camera-and-video/cloud-relay-video.md)
-— this page only covers what's specific to the certificate/auth flow.
-
-What this source file adds on top of that: a sample of the notification envelope the app receives
-over the TUTK channel —
+Alongside MQTT, the Bambu Handy app uses ThroughTek's Kalay SDK for peer-to-peer camera streaming
+(session negotiation, stream framing, SDK library names, and region configuration). This page covers
+only what's specific to the certificate/auth flow: a sample of the notification envelope the app
+receives over the TUTK channel —
 
 ```json
 {
@@ -387,9 +383,9 @@ POST /v1/iot-service/api/user/ttcode
 ```
 
 This endpoint is independent of the X.509 certificate exchange described above — it's a
-separately-authenticated cloud API call (already documented in
-[`../cloud-http/infrastructure.md`](../cloud-http/infrastructure.md)) that hands back a TUTK-specific
-session code, rather than anything derived from the per-printer client certificate.
+separately-authenticated cloud API call (see [`../cloud-http/infrastructure.md`](../cloud-http/infrastructure.md))
+that hands back a TUTK-specific session code, rather than anything derived from the per-printer
+client certificate.
 
 ## Filament IDs
 
@@ -406,8 +402,3 @@ Filament ID strings observed in `print.*` payloads (e.g. `extrusion_cali_sel`'s 
 | `GFN99` | Bambu PA6-CF |
 | `GFS99` | Bambu Support W |
 | `GFU99` | Bambu TPU 95A |
-
-## Source
-
-- `docs/OpenBambuAPI/security/x509-certificate-auth.md` (full, 397 lines)
-- `references/OpenBambuAPI/cloud-x509-auth.md` (full, 361 lines)

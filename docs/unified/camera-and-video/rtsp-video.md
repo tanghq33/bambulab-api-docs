@@ -1,14 +1,13 @@
 # RTSP(S) Video Stream (X1/P2S/H2-series, Port 322)
 
-H2-series, P2S, and X1-family printers (per `ha-bambulab`'s feature-flag
-model: `H2C`, `H2D`, `H2DPRO`, `H2S`, `P2S`, `X1`, `X1C`, `X1E`, `X2D`) run a
-standard RTSP server wrapped in TLS ("RTSPS") on **TCP port 322**, rather than
-the proprietary JPEG-push protocol A1/P1-series printers use on port 6000
-(documented in [`camera-protocol.md`](./camera-protocol.md)). Both video
-transports require the same `bblp` / LAN-access-code credential pair used
-elsewhere on the printer (MQTT, FTP). For off-LAN consumption when this
-LAN-only stream isn't reachable, see
-[`cloud-relay-video.md`](./cloud-relay-video.md).
+H2-series, P2S, and X1-family printers (`H2C`, `H2D`, `H2DPRO`, `H2S`, `P2S`,
+`X1`, `X1C`, `X1E`, `X2D`) run a standard RTSP server wrapped in TLS
+("RTSPS") on **TCP port 322**, rather than the proprietary JPEG-push
+protocol A1/P1-series printers use on port 6000 (documented in
+[`camera-protocol.md`](./camera-protocol.md)). Both video transports
+require the same `bblp` / LAN-access-code credential pair used elsewhere on
+the printer (MQTT, FTP). For off-LAN consumption when this LAN-only stream
+isn't reachable, see [`cloud-relay-video.md`](./cloud-relay-video.md).
 
 ## 1. Connection parameters
 
@@ -21,10 +20,9 @@ LAN-only stream isn't reachable, see
 | Username | `bblp` |
 | Password | LAN access code |
 
-No RTSP client is implemented from scratch by either reference project
-documented here — both hand the URL off to an existing RTSP/media stack
-(`ffmpeg`/GStreamer via Home Assistant's `Camera`/stream platform, or an
-equivalent player) rather than speaking the RTSP session protocol themselves.
+A consumer typically hands the URL off to an existing RTSP/TLS media stack
+(e.g. `ffmpeg` or GStreamer) rather than implementing the RTSP session
+protocol from scratch.
 
 ## 2. Where the URL comes from
 
@@ -56,8 +54,8 @@ MQTT telemetry payload:
 
 Because the printer's own `rtsp_url` value carries no credentials, and
 sometimes an incorrect/unreachable host, a consumer is expected to rewrite
-the printer-reported URL before opening it — this happens above the MQTT
-parsing layer, in whatever code drives the actual RTSP client (e.g. `ha-bambulab`'s HA `camera.py` integration layer):
+the printer-reported URL before opening it — this happens in the consumer's
+own code that drives the RTSP client, not at the MQTT parsing layer:
 
 ```python
 parsed_url = urlparse(rtsp_url_from_mqtt)
@@ -86,18 +84,17 @@ The access code should be redacted before any such URL is written to logs.
 
 A consumer that needs a still-image representation of the camera (e.g. for a
 thumbnail before the live stream has connected) cannot grab a still frame
-from the RTSP stream itself without a full media pipeline; one observed
-approach (`ha-bambulab`) is to synthesize a placeholder image locally
-whenever a live frame isn't otherwise available. This is purely a
-client-side UI fallback, not part of the Bambu-side protocol.
+from the RTSP stream itself without a full media pipeline; a client can
+synthesize a placeholder image locally whenever a live frame isn't otherwise
+available. This is purely a client-side UI fallback, not part of the
+printer-side protocol.
 
 ## 4. H2S/H2D: same endpoint, off by default
 
 H2S and H2D printers serve the identical
 `rtsps://{PRINTER_IP}:322/streaming/live/1` feed, but on the firmware builds
 observed (H2S `01.02.00.00`, H2D `01.02.00.00`) the LAN RTSPS server ships
-**disabled** — this behavior is not present in `ha-bambulab`'s documentation
-and is unique to direct protocol observation (OpenBambuAPI):
+**disabled**:
 
 | Aspect | Behavior when disabled | Behavior once enabled |
 |---|---|---|
@@ -120,7 +117,7 @@ official slicer's media-playback path falls through to those automatically.
 |---|---|---|---|
 | X1 series, P2S | Yes | On | None observed |
 | H2S, H2D (fw `01.02.00.00`) | Yes (same URL) | Off | Manual touchscreen toggle |
-| H2C, H2DPRO, X2D | Yes (per `ha-bambulab`'s `CAMERA_RTSP` model set) | Not separately verified | Not separately verified |
+| H2C, H2DPRO, X2D | Yes | Not separately verified | Not separately verified |
 
 ## 5. Model-to-protocol mapping
 
@@ -137,26 +134,3 @@ This split also governs an unrelated feature, early-FTP model-file
 availability — the same product generations that use the binary
 chamber-image protocol also expose earlier/more predictable FTP availability
 of the sliced model file; see [`ftp-access.md`](./ftp-access.md).
-
-## Source
-
-- `docs/ha-bambulab/camera-and-ftp/camera-protocol.md` §3 (RTSP protocol:
-  MQTT `ipcam` URL source, URL rewriting at the integration layer,
-  fallback still image) and §4 (model-to-protocol mapping)
-- `docs/OpenBambuAPI/camera-and-video/rtsp-video.md` (X1/P2S connection
-  parameters, H2S/H2D disabled-by-default behavior and enable procedure,
-  model comparison table)
-- `references/ha-bambulab/custom_components/bambu_lab/pybambu/models.py` —
-  `PrinterInfo.supports_feature` (`CAMERA_RTSP`/`CAMERA_IMAGE` model-set
-  checks, lines 157-177); `Camera` dataclass, `rtsp_url` parsing from MQTT
-  `print.ipcam` (lines 426-466)
-- `references/ha-bambulab/custom_components/bambu_lab/pybambu/const.py` —
-  `Printers` enum (lines 12-26); `Features` enum, `CAMERA_RTSP`/
-  `CAMERA_IMAGE` (lines 40-68)
-- `references/ha-bambulab/custom_components/bambu_lab/camera.py` —
-  `async_setup_entry` entity-creation gating (lines 28-46);
-  `BambuLabRtspCamera.stream_source` — URL rewriting, port-322 default
-  (lines 83-98); `BambuLabRtspCamera.camera_image` — placeholder still-image
-  generation (lines 100-134)
-- `references/OpenBambuAPI/video.md` (full, 84 lines) — X1/P2S RTSPS
-  connection details, H2-series off-by-default behavior and enable procedure
